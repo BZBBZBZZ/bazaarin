@@ -2,15 +2,11 @@
 
 import Link from "next/link";
 import { useState, useEffect, useMemo } from "react";
-import { useAuth } from "@/app/components/AuthContext";
-import { EVENT_CATEGORY_OPTIONS, getEventCategoryLabel } from "@/app/lib/event-categories";
-import {
-  calculateEventTenantMatch,
-  tenantProfileFromUser,
-  type MatchBreakdown,
-} from "@/app/lib/tenant-match";
+import { EVENT_CATEGORY_OPTIONS } from "@/app/lib/event-categories";
 import { listPublishedEvents, errorMessage } from "@/app/lib/db";
 import { isUpcomingEvent } from "@/app/lib/tenant-events";
+import Icon from "../../../components/Icon";
+import CategoryPopover from "../../../components/CategoryPopover";
 
 const EVENT_CATEGORIES = EVENT_CATEGORY_OPTIONS.map((category) => category.label);
 
@@ -35,21 +31,13 @@ type TenantEvent = {
   highlights?: string[];
 };
 
-import Icon from "../../../components/Icon";
-import CategoryPopover from "../../../components/CategoryPopover";
-
-type SmartFilter = "all" | "high_match" | "matching_category" | "complete_facilities";
-
 export default function TenantEventsPage() {
-  const { user } = useAuth();
   const [eventsList, setEventsList] = useState<TenantEvent[]>([]);
-  const tenantProfile = useMemo(() => tenantProfileFromUser(user), [user]);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedLocation, setSelectedLocation] = useState("all");
-  const [sortBy, setSortBy] = useState("match");
-  const [smartFilter, setSmartFilter] = useState<SmartFilter>("all");
-  const [expandedEventIds, setExpandedEventIds] = useState<Record<string, boolean>>({});
+  const [sortBy, setSortBy] = useState("default");
+  const [onlyManyBooths, setOnlyManyBooths] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
@@ -75,8 +63,8 @@ export default function TenantEventsPage() {
                 e.categories && e.categories.length > 0
                   ? e.categories
                   : e.category
-                  ? e.category.split(",").map((item) => item.trim())
-                  : ["Umum"],
+                    ? e.category.split(",").map((item) => item.trim())
+                    : ["Umum"],
               categoryKeys: e.categoryKeys,
               price: e.priceRange?.split("–")[0]?.trim() || "",
               booths: Math.max(0, e.boothsTotal - e.boothsFilled),
@@ -106,20 +94,9 @@ export default function TenantEventsPage() {
     ).sort();
   }, [eventsList]);
 
-  // Hitung Smart Match untuk setiap event terhadap profil tenant yang login
-  const eventsWithMatch = useMemo(() => {
-    return eventsList.map((event) => {
-      const matchData: MatchBreakdown = calculateEventTenantMatch(event, tenantProfile);
-      return {
-        ...event,
-        matchData,
-      };
-    });
-  }, [eventsList, tenantProfile]);
-
   // Filter & Pengurutan
   const filteredEvents = useMemo(() => {
-    return eventsWithMatch
+    return eventsList
       .filter((e) => {
         // 1. Search text
         const matchesSearch =
@@ -138,25 +115,15 @@ export default function TenantEventsPage() {
           (selectedLocation === "internasional"
             ? e.scope === "Internasional"
             : [e.location, e.country, e.province, e.city].some((val) =>
-                val?.toLowerCase().includes(selectedLocation.toLowerCase())
-              ));
+              val?.toLowerCase().includes(selectedLocation.toLowerCase())
+            ));
 
-        // 4. Smart Filters
-        let matchesSmartFilter = true;
-        if (smartFilter === "high_match") {
-          matchesSmartFilter = e.matchData.overallScore >= 80;
-        } else if (smartFilter === "matching_category") {
-          matchesSmartFilter = e.matchData.categoryScore >= 80;
-        } else if (smartFilter === "complete_facilities") {
-          matchesSmartFilter = e.booths >= 5;
-        }
+        // 4. Banyak booth kosong
+        const matchesBooths = !onlyManyBooths || e.booths >= 5;
 
-        return matchesSearch && matchesCategory && matchesLocation && matchesSmartFilter;
+        return matchesSearch && matchesCategory && matchesLocation && matchesBooths;
       })
       .sort((a, b) => {
-        if (sortBy === "match") {
-          return b.matchData.overallScore - a.matchData.overallScore;
-        }
         if (sortBy === "price") {
           const priceA = parseInt(a.price.replace(/\D/g, "")) || 0;
           const priceB = parseInt(b.price.replace(/\D/g, "")) || 0;
@@ -164,98 +131,43 @@ export default function TenantEventsPage() {
         }
         return 0;
       });
-  }, [eventsWithMatch, search, selectedCategory, selectedLocation, smartFilter, sortBy]);
-
-  const toggleExpand = (eventId: string) => {
-    setExpandedEventIds((prev) => ({
-      ...prev,
-      [eventId]: !prev[eventId],
-    }));
-  };
+  }, [eventsList, search, selectedCategory, selectedLocation, onlyManyBooths, sortBy]);
 
   return (
     <div className="animate-fade-in" id="tenant-events">
       {/* Header Info */}
-      <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <h1 className="page-header-title">Cari event</h1>
-            <span className="badge badge-secondary text-[10px]">SMART MATCH</span>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Sistem mencocokkan kriteria produk, tema keberlanjutan, ketersediaan booth, dan potensi traffic secara dinamis.
-          </p>
-        </div>
-
-        {/* Tenant Profile Context Badge */}
-        <div className="p-3 rounded-xl bg-foreground/[0.04] border border-border flex items-center gap-3 self-start md:self-auto">
-          <div className="w-9 h-9 rounded-lg gradient-primary flex items-center justify-center font-bold text-xs">
-            {tenantProfile.brandName.charAt(0).toUpperCase()}
-          </div>
-          <div className="text-xs">
-            <p className="font-semibold text-foreground truncate max-w-[160px]">{tenantProfile.brandName}</p>
-            <p className="text-muted-foreground">{getEventCategoryLabel(tenantProfile.category)}</p>
-          </div>
-        </div>
+      <div className="mb-6">
+        <h1 className="page-header-title mb-1">Cari event</h1>
+        <p className="text-sm text-muted-foreground">
+          Temukan event yang sedang membuka booth dan pilih yang sesuai dengan kebutuhan brand kamu.
+        </p>
       </div>
 
-      {/* Smart Filters (Multi-Kriteria) */}
+      {/* Quick Filters */}
       <div className="mb-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-muted-foreground mr-1">Filter Cerdas:</span>
+          <span className="text-xs font-semibold text-muted-foreground mr-1">Filter:</span>
 
           <button
             type="button"
-            onClick={() => setSmartFilter("all")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer border ${
-              smartFilter === "all"
+            onClick={() => setOnlyManyBooths(false)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer border ${!onlyManyBooths
                 ? "bg-primary/20 text-primary-light border-primary/40 shadow-sm"
                 : "bg-foreground/[0.04] text-muted-foreground hover:text-foreground border-border"
-            }`}
+              }`}
           >
-            Semua Event ({eventsWithMatch.length})
+            Semua Event ({eventsList.length})
           </button>
 
           <button
             type="button"
-            onClick={() => setSmartFilter("high_match")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer border flex items-center gap-1.5 ${
-              smartFilter === "high_match"
-                ? "bg-emerald-500/20 text-success border-emerald-500/40 shadow-sm"
-                : "bg-foreground/[0.04] text-muted-foreground hover:text-foreground border-border"
-            }`}
-          >
-            <span>Kecocokan Sangat Tinggi (≥80%)</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-500/30 text-success">
-              {eventsWithMatch.filter((e) => e.matchData.overallScore >= 80).length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSmartFilter("matching_category")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer border flex items-center gap-1.5 ${
-              smartFilter === "matching_category"
-                ? "bg-teal-500/20 text-success border-teal-500/40 shadow-sm"
-                : "bg-foreground/[0.04] text-muted-foreground hover:text-foreground border-border"
-            }`}
-          >
-            <span>Kategori Sesuai</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-teal-500/30 text-success">
-              {eventsWithMatch.filter((e) => e.matchData.categoryScore >= 80).length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSmartFilter("complete_facilities")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer border flex items-center gap-1.5 ${
-              smartFilter === "complete_facilities"
+            onClick={() => setOnlyManyBooths(true)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer border ${onlyManyBooths
                 ? "bg-blue-500/20 text-info border-blue-500/40 shadow-sm"
                 : "bg-foreground/[0.04] text-muted-foreground hover:text-foreground border-border"
-            }`}
+              }`}
           >
-            <span>Banyak Booth Kosong</span>
+            Banyak Booth Kosong
           </button>
         </div>
       </div>
@@ -316,7 +228,7 @@ export default function TenantEventsPage() {
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
         >
-          <option value="match">Urutkan: Kecocokan Tertinggi</option>
+          <option value="default">Urutkan: Default</option>
           <option value="price">Urutkan: Harga Terendah</option>
         </select>
       </div>
@@ -336,14 +248,14 @@ export default function TenantEventsPage() {
         <div className="card-base p-12 text-center text-muted-foreground border border-dashed border-border rounded-2xl">
           <span className="text-4xl block mb-3"><Icon name="search" size={32} /></span>
           <p className="font-semibold text-foreground text-base mb-1">Tidak ada event yang sesuai</p>
-          <p className="text-xs mb-4">Coba sesuaikan kata kunci pencarian atau ubah filter cerdas di atas.</p>
+          <p className="text-xs mb-4">Coba sesuaikan kata kunci pencarian atau ubah filter di atas.</p>
           <button
             type="button"
             onClick={() => {
               setSearch("");
               setSelectedCategory("all");
               setSelectedLocation("all");
-              setSmartFilter("all");
+              setOnlyManyBooths(false);
             }}
             className="btn btn-secondary btn-sm"
           >
@@ -352,167 +264,52 @@ export default function TenantEventsPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {filteredEvents.map((event, i) => {
-            const isExpanded = Boolean(expandedEventIds[event.id]);
-            const matchData = event.matchData;
-            const isHigh = matchData.overallScore >= 80;
-
-            return (
-              <div
-                key={event.id}
-                className="card-base p-5 animate-fade-in"
-                style={{ animationDelay: `${i * 60}ms` }}
-              >
-                {/* Main Card Header & Summary */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex items-start gap-4 flex-1 min-w-0">
-                    <div className="mono-chip mono-chip--lg" aria-hidden="true">
-                      {event.title.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                        <Link
-                          href={`/events/${event.id}`}
-                          className="font-bold text-base hover:text-primary-light transition truncate"
-                        >
-                          {event.title}
-                        </Link>
-                        <CategoryPopover categories={event.categories} category={event.category} label="Kategori" />
-                        {event.scope === "Internasional" && (
-                          <span className="badge badge-secondary text-[10px]">Internasional</span>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                        <span>{event.date}</span>
-                        <span>{event.location}</span>
-                        <span>mulai {event.price}</span>
-                        <span>{event.booths} booth tersedia</span>
-                      </div>
-                    </div>
+          {filteredEvents.map((event, i) => (
+            <div
+              key={event.id}
+              className="card-base p-5 animate-fade-in"
+              style={{ animationDelay: `${i * 60}ms` }}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-4 flex-1 min-w-0">
+                  <div className="mono-chip mono-chip--lg" aria-hidden="true">
+                    {event.title.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
                   </div>
 
-                  {/* Match Score Badge & Action */}
-                  <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-border">
-                    <div className="text-left sm:text-right">
-                      <div
-                        className={`text-2xl font-semibold flex items-center gap-1 sm:justify-end ${
-                          isHigh
-                            ? "text-success drop-shadow-[0_0_12px_rgba(16,185,129,0.3)]"
-                            : matchData.overallScore >= 60
-                            ? "text-success"
-                            : "text-muted-foreground"
-                        }`}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                      <Link
+                        href={`/events/${event.id}`}
+                        className="font-bold text-base hover:text-primary-light transition truncate"
                       >
-                        <span>{matchData.match}</span>
-                        <span className="text-[11px] font-bold text-muted-foreground">Cocok</span>
-                      </div>
-                      <span
-                        className={`text-xs font-semibold px-2 py-0.5 ${
-                          isHigh
-                            ? "bg-emerald-500/15 text-success border border-emerald-500/30"
-                            : "bg-foreground/[0.04] text-muted-foreground border border-border"
-                        }`}
-                      >
-                        {isHigh ? "Sangat Cocok" : matchData.overallScore >= 60 ? "Cukup Cocok" : "Umum"}
-                      </span>
+                        {event.title}
+                      </Link>
+                      <CategoryPopover categories={event.categories} category={event.category} label="Kategori" />
+                      {event.scope === "Internasional" && (
+                        <span className="badge badge-secondary text-[10px]">Internasional</span>
+                      )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => toggleExpand(event.id)}
-                      className="btn btn-secondary btn-sm text-xs py-1.5 px-3 flex items-center gap-1.5 cursor-pointer"
-                      aria-expanded={isExpanded}
-                      aria-label="Lihat rincian analisis kecocokan"
-                    >
-                      <span>{isExpanded ? "Tutup Analisis" : "Lihat Analisis Kecocokan"}</span>
-                      <span className="text-xs">{isExpanded ? "▲" : "▼"}</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      <span>{event.date}</span>
+                      <span>{event.location}</span>
+                      <span>mulai {event.price}</span>
+                      <span>{event.booths} booth tersedia</span>
+                    </div>
                   </div>
                 </div>
 
-                {/* ========================================================================= */}
-                {/* Expandable Breakdown Card (Rincian 4 Pilar Kecocokan)                      */}
-                {/* ========================================================================= */}
-                {isExpanded && (
-                  <div className="mt-5 pt-5 border-t border-border animate-fade-in space-y-4">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs font-semibold text-foreground flex items-center gap-2">
-                        <span>Rincian Analisis Multi-Kriteria untuk brand</span>
-                        <span className="text-primary-light font-bold">&ldquo;{tenantProfile.brandName}&rdquo;</span>
-                      </p>
-                      <span className="text-[11px] text-muted-foreground hidden sm:inline">
-                        Formula Pembobotan: 35% + 25% + 20% + 20%
-                      </span>
-                    </div>
-
-                    {/* Progress Bar 4 Pilar dengan Warna Eksplisit Inline */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {matchData.pillars.map((pillar) => (
-                        <div
-                          key={pillar.id}
-                          className="p-3.5 rounded-xl bg-foreground/[0.03] border border-border space-y-1.5"
-                        >
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-semibold text-foreground flex items-center gap-1.5">
-                              <span
-                                className="w-2 h-2 rounded-full inline-block"
-                                style={{ backgroundColor: pillar.color }}
-                              />
-                              {pillar.name}
-                            </span>
-                            <div className="space-x-1.5 text-right">
-                              <span className="text-[11px] text-muted-foreground">{pillar.weightLabel}</span>
-                              <strong className="font-bold" style={{ color: pillar.color }}>
-                                {pillar.score}%
-                              </strong>
-                            </div>
-                          </div>
-
-                          {/* Progress bar container: h-2 w-full bg-foreground/[0.06] rounded-full overflow-hidden */}
-                          <div className="h-2 w-full bg-foreground/[0.06] rounded-full overflow-hidden">
-                            <div
-                              className="h-full rounded-full transition-colors duration-500 ease-out"
-                              style={{
-                                width: `${pillar.score}%`,
-                                backgroundColor: pillar.color,
-                              }}
-                            />
-                          </div>
-
-                          <p className="text-[11px] text-muted-foreground leading-relaxed pt-0.5">
-                            {pillar.reason}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Footer Tindakan Card */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-border">
-                      <div className="text-xs text-muted-foreground flex items-center gap-2">
-                        <span>Rekomendasi:</span>
-                        <span className="text-foreground">
-                          {isHigh
-                            ? "Segera pesan booth di pameran ini untuk memaksimalkan ROI dan paparan audiens."
-                            : "Periksa denah pameran untuk memilih zona strategis yang paling ramai."}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2 self-end sm:self-auto">
-                        <Link
-                          href={`/events/${event.id}`}
-                          className="btn btn-primary btn-sm text-xs py-2 px-4 shadow-sm"
-                        >
-                          Pilih &amp; Sewa Booth Sekarang
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                <div className="flex items-center justify-end pt-3 sm:pt-0 border-t sm:border-t-0 border-border">
+                  <Link
+                    href={`/events/${event.id}`}
+                    className="btn btn-primary btn-sm text-xs py-2 px-4 shadow-sm"
+                  >
+                    Lihat Detail Event
+                  </Link>
+                </div>
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
       )}
     </div>
