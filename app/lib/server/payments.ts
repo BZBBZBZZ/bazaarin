@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { ApiError } from "./errors";
 import { getSupabaseAdmin } from "./supabase-admin";
+import { getAppOrigin } from "./app-origin";
 import {
   createSnapToken,
   getTransactionStatus,
@@ -120,7 +121,7 @@ async function markFailed(orderId: string, reason: string): Promise<void> {
   if (error) console.error("[payments] gagal membatalkan pembayaran", orderId, error.message);
 }
 
-async function issueSnapToken(created: CreatedPayment, minutes: number): Promise<string> {
+async function issueSnapToken(created: CreatedPayment, minutes: number, finishUrl?: string): Promise<string> {
   const remaining = Math.ceil((new Date(created.expires_at).getTime() - Date.now()) / 60000);
   try {
     const token = await createSnapToken({
@@ -129,6 +130,7 @@ async function issueSnapToken(created: CreatedPayment, minutes: number): Promise
       items: created.items,
       customer: created.customer,
       expiryMinutes: Math.max(5, Math.min(minutes, remaining)),
+      finishUrl,
     });
     const { error } = await getSupabaseAdmin().from("payments").update({ snap_token: token }).eq("id", created.payment_id);
     if (error) throw new ApiError(500, "Terjadi kesalahan di server. Coba lagi.");
@@ -162,8 +164,9 @@ export async function createBoothPayment(request: Request, body: unknown) {
   });
   if (error) rpcError(error);
 
-  const created = data as CreatedPayment;
-  const snapToken = created.snap_token || (await issueSnapToken(created, BOOTH_PAYMENT_MINUTES));
+    const created = data as CreatedPayment;
+  const finishUrl = `${getAppOrigin(request)}/dashboard/tenant/payment/finish`;
+  const snapToken = created.snap_token || (await issueSnapToken(created, BOOTH_PAYMENT_MINUTES, finishUrl));
   return { orderId: created.order_id, snapToken, amount: Number(created.amount), expiresAt: created.expires_at };
 }
 

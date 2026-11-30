@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { FacilityList } from "@/app/components/BoothFacilities";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams, useRouter } from "next/navigation"; // BARU: useRouter
 import Link from "next/link";
 import { useAuth } from "@/app/components/AuthContext";
 import { getEvent, getBooths, listTenantPendingBookings, errorMessage } from "@/app/lib/db";
@@ -29,6 +29,7 @@ const getZoneDisplay = (zone: string) => {
 function CheckoutContent() {
   const params = useParams();
   const searchParams = useSearchParams();
+  const router = useRouter(); // BARU
   const eventId = (params?.eventId as string) || "";
   const boothParam = searchParams.get("booths") || "";
   const { user } = useAuth();
@@ -47,6 +48,11 @@ function CheckoutContent() {
   const [payError, setPayError] = useState("");
   // Order code of a payment that was started and is waiting for the server to confirm it
   const [awaitingOrder, setAwaitingOrder] = useState<string | null>(null);
+
+  // BARU: pindah ke halaman hasil pembayaran (status tetap dicek ke server di halaman itu)
+  const goToFinish = (orderId: string) => {
+    router.push(`/dashboard/tenant/payment/finish?order_id=${encodeURIComponent(orderId)}`);
+  };
 
   // The booths come from the link; their prices and availability come from the database
   useEffect(() => {
@@ -152,8 +158,11 @@ function CheckoutContent() {
       // The server checks the tenant, holds the booths, and computes every amount from the database
       const session = await startBoothPayment(eventId, items.map((i) => i.booth));
       setAwaitingOrder(session.orderId);
-      // Snap's callbacks are only hints. The page moves on when the server confirms payment.
+      // Snap's callbacks are only hints. The finish page asks the server for the real status.
       await openSnap(session.snapToken, {
+        // BARU: pindah ke halaman hasil pembayaran
+        onSuccess: () => goToFinish(session.orderId),
+        onPending: () => goToFinish(session.orderId),
         onError: () => setPayError("Pembayaran tidak berhasil di Midtrans. Silakan coba lagi."),
       });
     } catch (err) {
@@ -354,7 +363,7 @@ function CheckoutContent() {
                 onClick={() => setShowTermsModal(false)}
                 className="text-muted-foreground hover:text-foreground text-xl p-1"
                 id="close-terms-modal"
-              aria-label="Tutup"
+                aria-label="Tutup"
               >
                 <Icon name="x" size={20} />
               </button>
@@ -362,7 +371,7 @@ function CheckoutContent() {
             <div className="space-y-3 text-xs text-muted-foreground leading-relaxed">
               <p className="font-semibold text-foreground text-sm">1. Hak &amp; Penggunaan Booth</p>
               <p>Setiap booth berhak digunakan sesuai nomor booth dan zona yang dipilih pada saat checkout. Penyewa tidak diperkenankan memindahtangankan booth tanpa persetujuan tertulis dari pihak penyelenggara.</p>
-              
+
               <p className="font-semibold text-foreground text-sm pt-2">2. Fasilitas &amp; Kelistrikan</p>
               <p>Penyewa booth standar mendapatkan alokasi daya 2A / 450 Watt, 1 meja, dan 2 kursi lipat. Penambahan daya atau fasilitas wajib dikonfirmasikan H-7 sebelum loading-in event.</p>
 
@@ -393,7 +402,7 @@ function CheckoutContent() {
                 onClick={() => setShowCancelModal(false)}
                 className="text-muted-foreground hover:text-foreground text-xl p-1"
                 id="close-cancel-modal"
-              aria-label="Tutup"
+                aria-label="Tutup"
               >
                 <Icon name="x" size={20} />
               </button>
@@ -404,7 +413,7 @@ function CheckoutContent() {
               </div>
               <p className="font-semibold text-foreground text-sm">1. Pembatalan H-14 Sebelum Event</p>
               <p>Pengembalian dana 100% (dikurangi biaya administrasi payment gateway Rp 50.000).</p>
-              
+
               <p className="font-semibold text-foreground text-sm pt-2">2. Pembatalan H-7 Sebelum Event</p>
               <p>Pengembalian dana sebesar 50% dari total nilai transaksi sewa booth.</p>
 

@@ -62,6 +62,8 @@ export type SnapTransactionInput = {
   items: SnapItem[];
   customer: { name: string; email?: string | null; phone?: string | null };
   expiryMinutes: number;
+  /** Halaman tujuan browser setelah pembayaran selesai (menimpa pengaturan dashboard Midtrans). */
+  finishUrl?: string;
 };
 
 /** Phone numbers are optional in Snap; only forward ones that look like phone numbers. */
@@ -93,6 +95,7 @@ export async function createSnapToken(input: SnapTransactionInput): Promise<stri
       ...(cleanPhone(input.customer.phone) ? { phone: cleanPhone(input.customer.phone) } : {}),
     },
     expiry: { unit: "minutes", duration: input.expiryMinutes },
+    ...(input.finishUrl ? { callbacks: { finish: input.finishUrl } } : {}),
   };
 
   try {
