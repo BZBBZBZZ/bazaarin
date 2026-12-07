@@ -10,7 +10,8 @@ export async function POST(request: Request) {
     } catch {
       throw new ApiError(400, "Permintaan tidak valid.");
     }
-    return json(await createVisitorOrderPayment(body));
+    // BARU: request ikut diteruskan supaya origin untuk redirect bisa ditentukan
+    return json(await createVisitorOrderPayment(body, request));
   } catch (err) {
     return errorResponse(err);
   }

@@ -21,7 +21,7 @@ const ROLES: {
     ],
     shot: {
       src: "/images/screens/organizer-dashboard-v2.png",
-      alt: "Dashboard organizer Boothify dengan ringkasan event dan pendaftaran booth",
+      alt: "Dashboard organizer Bazaarin dengan ringkasan event dan pendaftaran booth",
       width: 1440,
       height: 900,
       kind: "wide",
@@ -38,7 +38,7 @@ const ROLES: {
     ],
     shot: {
       src: "/images/screens/booth-picker-v2.png",
-      alt: "Halaman event Boothify, tab Pilih Booth dengan denah dan ringkasan sewa",
+      alt: "Halaman event Bazaarin, tab Pilih Booth dengan denah dan ringkasan sewa",
       width: 1216,
       height: 864,
       kind: "wide",
@@ -53,7 +53,7 @@ const ROLES: {
     ],
     shot: {
       src: "/images/screens/guide-phone-v2.png",
-      alt: "Panduan digital event Boothify di layar HP pengunjung",
+      alt: "Panduan digital event Bazaarin di layar HP pengunjung",
       width: 390,
       height: 844,
       kind: "phone",

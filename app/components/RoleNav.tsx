@@ -210,7 +210,7 @@ export function SidebarBrand({ roleLabel, onNavigate }: { roleLabel: string; onN
     <Link href="/" className="sidebar-brand" onClick={onNavigate}>
       <span className="text-primary"><BrandMark size={24} /></span>
       <span className="grid gap-1">
-        <span className="wordmark text-lg block">Boothify</span>
+        <span className="wordmark text-lg block">Bazaarin</span>
         <span className="sidebar-brand-role">{roleLabel}</span>
       </span>
     </Link>
@@ -285,7 +285,7 @@ export function PublicRoleShell({ role }: { role: "tenant" | "organizer" }) {
       <div className="role-shell-mobile dashboard-mobile-header glass">
         <Link href="/" className="flex items-center gap-2">
           <span className="text-primary"><BrandMark size={20} /></span>
-          <span className="wordmark text-base">Boothify</span>
+          <span className="wordmark text-base">Bazaarin</span>
         </Link>
         <button type="button" onClick={() => setOpen(!open)} className="btn btn-ghost btn-icon" aria-label={open ? "Tutup menu" : "Buka menu"} aria-expanded={open}>
           {NAV_ICONS.menu}

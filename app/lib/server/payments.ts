@@ -164,13 +164,14 @@ export async function createBoothPayment(request: Request, body: unknown) {
   });
   if (error) rpcError(error);
 
-    const created = data as CreatedPayment;
+  const created = data as CreatedPayment;
   const finishUrl = `${getAppOrigin(request)}/dashboard/tenant/payment/finish`;
   const snapToken = created.snap_token || (await issueSnapToken(created, BOOTH_PAYMENT_MINUTES, finishUrl));
   return { orderId: created.order_id, snapToken, amount: Number(created.amount), expiresAt: created.expires_at };
 }
 
-export async function createVisitorOrderPayment(body: unknown) {
+// BARU: parameter kedua `request` dipakai untuk menentukan origin redirect
+export async function createVisitorOrderPayment(body: unknown, request: Request) {
   const input = (body && typeof body === "object" ? body : {}) as {
     eventId?: unknown;
     booth?: unknown;
@@ -204,7 +205,17 @@ export async function createVisitorOrderPayment(body: unknown) {
   if (error) rpcError(error);
 
   const created = data as CreatedPayment;
-  const snapToken = await issueSnapToken(created, ORDER_PAYMENT_MINUTES);
+
+  // BARU: pengunjung kembali ke halaman finish publik. Token dibawa di URL supaya
+  // status bisa dibaca tanpa login (Midtrans menambahkan order_id dan status sendiri).
+  const finishParams = new URLSearchParams();
+  if (created.access_token) finishParams.set("token", created.access_token);
+  const finishQuery = finishParams.toString();
+  const finishUrl =
+    `${getAppOrigin(request)}/events/${encodeURIComponent(eventId)}/order/finish` +
+    (finishQuery ? `?${finishQuery}` : "");
+
+  const snapToken = await issueSnapToken(created, ORDER_PAYMENT_MINUTES, finishUrl); // BARU: finishUrl
   return {
     orderId: created.order_id,
     accessToken: created.access_token || "",
