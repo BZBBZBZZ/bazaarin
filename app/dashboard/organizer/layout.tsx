@@ -164,7 +164,7 @@ function OrganizerLayoutContent({ children }: { children: React.ReactNode }) {
       <div className="dashboard-mobile-header glass sticky top-0 z-40 px-4 py-3 items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
           <span className="text-primary"><BrandMark size={20} /></span>
-          <span className="wordmark text-base">Boothify</span>
+          <span className="wordmark text-base">Bazaarin</span>
         </Link>
         <button
           type="button"

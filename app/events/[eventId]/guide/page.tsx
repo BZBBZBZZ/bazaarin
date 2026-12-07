@@ -85,9 +85,9 @@ function EventGuideContent() {
   const [showMiniWebsite, setShowMiniWebsite] = useState(false);
   const [activeMiniWebsite, setActiveMiniWebsite] = useState<
     | (EventTenantInfo["branding"] & {
-        menu?: Array<{ name: string; price: number; image?: string; description?: string }>;
-        boothId?: string;
-      })
+      menu?: Array<{ name: string; price: number; image?: string; description?: string }>;
+      boothId?: string;
+    })
     | null
   >(null);
 
@@ -112,6 +112,13 @@ function EventGuideContent() {
   } | null>(null);
 
   const eventCategories = Array.from(new Set(booths.map((booth) => getZoneDisplay(booth.zone)).filter(Boolean)));
+
+  // BARU: pindah ke halaman hasil pembayaran pengunjung (status tetap dicek ke server di halaman itu)
+  const goToFinish = (orderId: string, accessToken: string) => {
+    const query = new URLSearchParams({ order_id: orderId });
+    if (accessToken) query.set("token", accessToken);
+    router.push(`/events/${eventId}/order/finish?${query.toString()}`);
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -230,8 +237,12 @@ function EventGuideContent() {
       setOrderCode(session.orderId);
       setCart([]);
       setShowCheckout(false);
-      // Snap's own callbacks are not trusted; the tracker below follows what the server reports
-      openSnap(session.snapToken, {}).catch((err) => setPayNotice(errorMessage(err, "Jendela pembayaran gagal dibuka.")));
+      // Snap's callbacks are only hints; the finish page asks the server for the real status
+      openSnap(session.snapToken, {
+        // BARU: pindah ke halaman hasil pembayaran
+        onSuccess: () => goToFinish(session.orderId, session.accessToken),
+        onPending: () => goToFinish(session.orderId, session.accessToken),
+      }).catch((err) => setPayNotice(errorMessage(err, "Jendela pembayaran gagal dibuka.")));
     } catch (err) {
       setOrderError(errorMessage(err, "Pesanan gagal dibuat."));
     } finally {
@@ -242,7 +253,11 @@ function EventGuideContent() {
   const handleResumePayment = () => {
     if (!resumeToken) return;
     setPayNotice("");
-    openSnap(resumeToken, {}).catch((err) => setPayNotice(errorMessage(err, "Jendela pembayaran gagal dibuka.")));
+    // BARU: callback yang sama saat pembayaran dilanjutkan
+    openSnap(resumeToken, {
+      onSuccess: () => orderCode && goToFinish(orderCode, orderToken),
+      onPending: () => orderCode && goToFinish(orderCode, orderToken),
+    }).catch((err) => setPayNotice(errorMessage(err, "Jendela pembayaran gagal dibuka.")));
   };
 
   // Follow the status of this visitor's latest order at this event
@@ -366,17 +381,17 @@ function EventGuideContent() {
               {activeOrder.paymentStatus === "pending"
                 ? "Menunggu konfirmasi pembayaran"
                 : activeOrder.paymentStatus === "refunded"
-                ? "Pembayaran dikembalikan"
-                : activeOrder.paymentStatus === "unpaid"
-                ? "Pesanan ini belum dibayar"
-                : "Pembayaran tidak selesai, pesanan dibatalkan"}
+                  ? "Pembayaran dikembalikan"
+                  : activeOrder.paymentStatus === "unpaid"
+                    ? "Pesanan ini belum dibayar"
+                    : "Pembayaran tidak selesai, pesanan dibatalkan"}
             </p>
             <p className="text-xs text-muted-foreground mt-1">
               {activeOrder.paymentStatus === "pending"
                 ? "Tenant baru memproses pesanan setelah pembayaran dikonfirmasi Midtrans. Halaman ini diperbarui otomatis."
                 : activeOrder.paymentStatus === "refunded"
-                ? "Hubungi tenant jika ada pertanyaan."
-                : "Silakan buat pesanan baru dari menu tenant."}
+                  ? "Hubungi tenant jika ada pertanyaan."
+                  : "Silakan buat pesanan baru dari menu tenant."}
             </p>
             {payNotice && <p className="text-xs text-error mt-2" role="alert">{payNotice}</p>}
             {activeOrder.paymentStatus === "pending" && resumeToken && (
@@ -390,15 +405,14 @@ function EventGuideContent() {
         {/* Live Order Tracker Banner */}
         {activeOrder && activeOrder.paymentStatus === "paid" && (
           <div
-            className={`p-4 rounded-2xl mb-6 border transition-colors animate-fade-in ${
-              activeOrder.status === "making"
+            className={`p-4 rounded-2xl mb-6 border transition-colors animate-fade-in ${activeOrder.status === "making"
                 ? "bg-sky-500/10 border-sky-500/40"
                 : activeOrder.status === "ready"
-                ? "bg-emerald-500/15 border-emerald-500/50 shadow-lg shadow-emerald-500/10"
-                : activeOrder.status === "done"
-                ? "bg-foreground/[0.02] border-foreground/10"
-                : "bg-amber-500/10 border-amber-500/30"
-            }`}
+                  ? "bg-emerald-500/15 border-emerald-500/50 shadow-lg shadow-emerald-500/10"
+                  : activeOrder.status === "done"
+                    ? "bg-foreground/[0.02] border-foreground/10"
+                    : "bg-amber-500/10 border-amber-500/30"
+              }`}
             id="visitor-order-tracker"
           >
             <div className="flex items-center justify-between mb-2">
@@ -408,10 +422,10 @@ function EventGuideContent() {
                     name={activeOrder.status === "making"
                       ? "flame"
                       : activeOrder.status === "ready"
-                      ? "bell"
-                      : activeOrder.status === "done"
-                      ? "check-circle"
-                      : "clock"}
+                        ? "bell"
+                        : activeOrder.status === "done"
+                          ? "check-circle"
+                          : "clock"}
                     size={24}
                   />
                 </span>
@@ -423,37 +437,36 @@ function EventGuideContent() {
                     {activeOrder.status === "making"
                       ? "Sedang dibuat oleh tenant"
                       : activeOrder.status === "ready"
-                      ? "Siap diambil di booth"
-                      : activeOrder.status === "done"
-                      ? "Pesanan Telah Selesai"
-                      : "Menunggu Antrean Pembuatan"}
+                        ? "Siap diambil di booth"
+                        : activeOrder.status === "done"
+                          ? "Pesanan Telah Selesai"
+                          : "Menunggu Antrean Pembuatan"}
                   </p>
                 </div>
               </div>
               <span
-                className={`badge text-[10px] ${
-                  activeOrder.status === "ready"
+                className={`badge text-[10px] ${activeOrder.status === "ready"
                     ? "badge-primary animate-pulse"
                     : activeOrder.status === "making"
-                    ? "badge-secondary"
-                    : "badge-accent"
-                }`}
+                      ? "badge-secondary"
+                      : "badge-accent"
+                  }`}
               >
                 {activeOrder.status === "ready"
                   ? "SIAP!"
                   : activeOrder.status === "making"
-                  ? "IN MAKING"
-                  : activeOrder.status === "done"
-                  ? "DONE"
-                  : "PENDING"}
+                    ? "IN MAKING"
+                    : activeOrder.status === "done"
+                      ? "DONE"
+                      : "PENDING"}
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
               {activeOrder.status === "ready"
                 ? "Silakan datangi meja booth kamu dan tunjukkan nomor pesanan untuk mengambil hidangan."
                 : activeOrder.status === "making"
-                ? "Pesanan kamu sedang dipersiapkan di booth tenant. Mohon bersabar."
-                : "Tenant sudah menerima pesanan kamu dan akan segera memprosesnya."}
+                  ? "Pesanan kamu sedang dipersiapkan di booth tenant. Mohon bersabar."
+                  : "Tenant sudah menerima pesanan kamu dan akan segera memprosesnya."}
             </p>
           </div>
         )}
@@ -490,11 +503,10 @@ function EventGuideContent() {
               <button
                 key={cat}
                 onClick={() => setCategoryFilter(cat)}
-                className={`px-3 py-1.5 rounded-lg whitespace-nowrap text-xs font-medium transition ${
-                  categoryFilter === cat
+                className={`px-3 py-1.5 rounded-lg whitespace-nowrap text-xs font-medium transition ${categoryFilter === cat
                     ? "bg-primary text-secondary"
                     : "bg-foreground/5 text-muted-foreground hover:bg-foreground/10"
-                }`}
+                  }`}
               >
                 {cat}
               </button>
@@ -510,73 +522,71 @@ function EventGuideContent() {
                 dan bisa di-scroll (pan) dengan nyaman di mobile.
             */}
             <div className="floor-plan-canvas relative w-full min-w-[800px] aspect-[600/460]">
-            {booths.map((b) => {
-              const tenant = tenantsMap[b.label];
-              const isOccupied = !!tenant;
-              const matchesFilter =
-                categoryFilter === "Semua" ||
-                getZoneDisplay(b.zone).toLowerCase().includes(categoryFilter.toLowerCase()) ||
-                (tenant && tenant.category.toLowerCase().includes(categoryFilter.toLowerCase()));
+              {booths.map((b) => {
+                const tenant = tenantsMap[b.label];
+                const isOccupied = !!tenant;
+                const matchesFilter =
+                  categoryFilter === "Semua" ||
+                  getZoneDisplay(b.zone).toLowerCase().includes(categoryFilter.toLowerCase()) ||
+                  (tenant && tenant.category.toLowerCase().includes(categoryFilter.toLowerCase()));
 
-              return (
-                <button
-                  key={b.id || b.label}
-                  type="button"
-                  onClick={() => {
-                    if (isOccupied) {
-                      setSelectedBooth(tenant);
-                    } else {
-                      setEmptyBoothSelected(b);
-                    }
-                  }}
-                  // PERUBAHAN: Tambah `flex flex-col overflow-hidden p-1.5` (padding sedikit dikurangi agar text punya lebih banyak ruang)
-                  className={`public-floor-plan-booth absolute p-1.5 sm:p-2 flex flex-col overflow-hidden rounded-xl border text-left transition-colors ${
-                    matchesFilter ? "opacity-100 scale-100" : "opacity-40"
-                  } ${
-                    isOccupied
-                      ? tenant.type === "fnb"
-                        ? "bg-amber-500/10 border-amber-500/30 hover:border-amber-500 hover:scale-[1.02]"
-                        : "bg-emerald-500/10 border-emerald-500/30 hover:border-emerald-500 hover:scale-[1.02]"
-                      : "bg-foreground/[0.02] border-foreground/5 hover:border-foreground/20"
-                  }`}
-                  style={{
-                    left: `${(b.x / 600) * 100}%`,
-                    top: `${(b.y / 460) * 100}%`,
-                    width: `${(b.width / 600) * 100}%`,
-                    height: `${(b.height / 460) * 100}%`,
-                    transform: `rotate(${b.rotation || 0}deg)`,
-                  }}
-                  id={`guide-booth-${b.label}`}
-                >
-                  <div className="public-floor-plan-booth-header w-full min-w-0 mb-0.5">
-                    <span className="public-floor-plan-booth-label block font-bold text-xs sm:text-sm text-foreground truncate">
-                      {b.label}
-                    </span>
-                    <span className="public-floor-plan-booth-zone-text">{getZoneDisplay(b.zone)}</span>
-                  </div>
-                  
-                  {/* PERUBAHAN: Teks dipendekkan & ditambah truncate w-full */}
-                  <p className="public-floor-plan-booth-size text-[9px] sm:text-[10px] text-muted-foreground truncate w-full">
-                    Ukuran: {b.sizeCm || "-"}
-                  </p>
+                return (
+                  <button
+                    key={b.id || b.label}
+                    type="button"
+                    onClick={() => {
+                      if (isOccupied) {
+                        setSelectedBooth(tenant);
+                      } else {
+                        setEmptyBoothSelected(b);
+                      }
+                    }}
+                    // PERUBAHAN: Tambah `flex flex-col overflow-hidden p-1.5` (padding sedikit dikurangi agar text punya lebih banyak ruang)
+                    className={`public-floor-plan-booth absolute p-1.5 sm:p-2 flex flex-col overflow-hidden rounded-xl border text-left transition-colors ${matchesFilter ? "opacity-100 scale-100" : "opacity-40"
+                      } ${isOccupied
+                        ? tenant.type === "fnb"
+                          ? "bg-amber-500/10 border-amber-500/30 hover:border-amber-500 hover:scale-[1.02]"
+                          : "bg-emerald-500/10 border-emerald-500/30 hover:border-emerald-500 hover:scale-[1.02]"
+                        : "bg-foreground/[0.02] border-foreground/5 hover:border-foreground/20"
+                      }`}
+                    style={{
+                      left: `${(b.x / 600) * 100}%`,
+                      top: `${(b.y / 460) * 100}%`,
+                      width: `${(b.width / 600) * 100}%`,
+                      height: `${(b.height / 460) * 100}%`,
+                      transform: `rotate(${b.rotation || 0}deg)`,
+                    }}
+                    id={`guide-booth-${b.label}`}
+                  >
+                    <div className="public-floor-plan-booth-header w-full min-w-0 mb-0.5">
+                      <span className="public-floor-plan-booth-label block font-bold text-xs sm:text-sm text-foreground truncate">
+                        {b.label}
+                      </span>
+                      <span className="public-floor-plan-booth-zone-text">{getZoneDisplay(b.zone)}</span>
+                    </div>
 
-                  {/* PERUBAHAN: mt-auto menekan status ke bawah kotak, w-full dan truncate menjaga text */}
-                  {isOccupied ? (
-                    <div className="public-floor-plan-booth-status mt-auto w-full pt-1 min-w-0">
-                      <p className="text-[10px] sm:text-xs font-semibold text-foreground truncate w-full">{tenant.name}</p>
-                      <p className="text-[8px] sm:text-[10px] text-muted-foreground truncate w-full">
-                        {tenant.type === "fnb" ? "Menu" : "Info"}
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="public-floor-plan-booth-status mt-auto w-full pt-1 min-w-0">
-                      <p className="text-[10px] sm:text-xs text-muted-foreground truncate w-full">Kosong</p>
-                      <p className="text-[8px] sm:text-[10px] text-primary-light truncate w-full">Tersedia</p>
-                    </div>
-                  )}
-                </button>
-              );
-            })}
+                    {/* PERUBAHAN: Teks dipendekkan & ditambah truncate w-full */}
+                    <p className="public-floor-plan-booth-size text-[9px] sm:text-[10px] text-muted-foreground truncate w-full">
+                      Ukuran: {b.sizeCm || "-"}
+                    </p>
+
+                    {/* PERUBAHAN: mt-auto menekan status ke bawah kotak, w-full dan truncate menjaga text */}
+                    {isOccupied ? (
+                      <div className="public-floor-plan-booth-status mt-auto w-full pt-1 min-w-0">
+                        <p className="text-[10px] sm:text-xs font-semibold text-foreground truncate w-full">{tenant.name}</p>
+                        <p className="text-[8px] sm:text-[10px] text-muted-foreground truncate w-full">
+                          {tenant.type === "fnb" ? "Menu" : "Info"}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="public-floor-plan-booth-status mt-auto w-full pt-1 min-w-0">
+                        <p className="text-[10px] sm:text-xs text-muted-foreground truncate w-full">Kosong</p>
+                        <p className="text-[8px] sm:text-[10px] text-primary-light truncate w-full">Tersedia</p>
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -631,9 +641,8 @@ function EventGuideContent() {
                   id={`tenant-dir-${t.id}`}
                 >
                   <div
-                    className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
-                      t.type === "fnb" ? "bg-amber-500/20 text-amber-700" : "bg-emerald-500/20 text-emerald-700"
-                    }`}
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${t.type === "fnb" ? "bg-amber-500/20 text-amber-700" : "bg-emerald-500/20 text-emerald-700"
+                      }`}
                   >
                     {t.id}
                   </div>
@@ -658,9 +667,8 @@ function EventGuideContent() {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
                 <div
-                  className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm ${
-                    selectedBooth.type === "fnb" ? "bg-amber-500/20 text-amber-700" : "bg-emerald-500/20 text-emerald-700"
-                  }`}
+                  className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm ${selectedBooth.type === "fnb" ? "bg-amber-500/20 text-amber-700" : "bg-emerald-500/20 text-emerald-700"
+                    }`}
                 >
                   {selectedBooth.id}
                 </div>
@@ -825,7 +833,7 @@ function EventGuideContent() {
               <button
                 onClick={() => setShowMiniWebsite(false)}
                 className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 text-white flex items-center justify-center text-sm"
-              aria-label="Tutup"
+                aria-label="Tutup"
               >
                 <Icon name="x" size={20} />
               </button>

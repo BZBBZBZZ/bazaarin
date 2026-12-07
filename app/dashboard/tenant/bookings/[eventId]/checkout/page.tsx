@@ -409,7 +409,7 @@ function CheckoutContent() {
             </div>
             <div className="space-y-3 text-xs text-muted-foreground leading-relaxed">
               <div className="p-3 rounded-lg bg-primary/10 border border-primary/20 text-primary-light">
-                Kebijakan pengembalian dana (refund) diproses melalui sistem otomatis Boothify Escrow.
+                Kebijakan pengembalian dana (refund) diproses melalui sistem otomatis Bazaarin Escrow.
               </div>
               <p className="font-semibold text-foreground text-sm">1. Pembatalan H-14 Sebelum Event</p>
               <p>Pengembalian dana 100% (dikurangi biaya administrasi payment gateway Rp 50.000).</p>

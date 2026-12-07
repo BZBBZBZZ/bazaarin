@@ -36,7 +36,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="animate-fade-in space-y-6" id="admin-overview">
-      <PageHeader title="Dasbor Admin" description="Ringkasan semua event yang sudah diterbitkan di Boothify." />
+      <PageHeader title="Dasbor Admin" description="Ringkasan semua event yang sudah diterbitkan di Bazaarin." />
 
       {loadError && <Notice tone="error">{loadError}</Notice>}
 

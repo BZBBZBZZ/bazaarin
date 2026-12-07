@@ -28,6 +28,24 @@ const STEPS = [
   },
 ];
 
+const HERO_ROLES = [
+  {
+    word: "Sewain",
+    who: "Organizer",
+    description: "Buat denah dan sewakan booth.",
+  },
+  {
+    word: "Tawarin",
+    who: "Tenant",
+    description: "Pilih booth dan tawarkan produkmu.",
+  },
+  {
+    word: "Larisin",
+    who: "Pengunjung",
+    description: "Datang, belanja, bikin laris.",
+  },
+];
+
 export default function HomePage() {
   return (
     <>
@@ -37,10 +55,15 @@ export default function HomePage() {
         <section className="home-hero" id="hero">
           <div className="container home-hero-inner">
             <div className="home-hero-text">
-              <h1 className="home-hero-head">Booking booth event semudah pilih kursi bioskop.</h1>
+              <h1 className="home-hero-head">Bazaarin</h1>
               <p className="lead home-hero-lead">
-                Denah real-time dan panduan QR untuk penyelenggara dan pelaku usaha, 100% paperless.
+                Sewain, Tawarin, Larisin
               </p>
+              <p className="home-hero-desc">
+                Satu tempat untuk organizer, tenant, dan pengunjung bazaar. Dari denah booth,
+                pembayaran, sampai katalog di hari acara, semuanya jadi mudah.
+              </p>
+
               <div className="home-hero-actions">
                 <Link href="/auth/register" className="btn btn-primary btn-lg" id="hero-cta-register">
                   Mulai Sekarang, Gratis
@@ -93,7 +116,7 @@ export default function HomePage() {
               <p className="lead">Dari pembuatan event hingga hari acara, semuanya digital.</p>
             </div>
 
-            <ol className="index-cards" aria-label="Alur Boothify dari event sampai hari acara">
+            <ol className="index-cards" aria-label="Alur Bazaarin dari event sampai hari acara">
               {STEPS.map((step) => (
                 <li key={step.title} className="index-card">
                   <h3 className="index-card-title">{step.title}</h3>

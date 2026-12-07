@@ -182,7 +182,7 @@ function OrganizerCampaignsPageContent() {
       )}
 
       <PageHeader
-        title="Program campaign Boothify"
+        title="Program campaign Bazaarin"
         description={<>Ajukan event kamu ke campaign yang dibuka admin. Event yang lolos kurasi mendapat lencana partner resmi, tampil di beranda, dan tenant-nya <strong>bebas pajak sewa booth (PPN 0%)</strong>.</>}
         actions={
           <span className="badge badge-secondary">

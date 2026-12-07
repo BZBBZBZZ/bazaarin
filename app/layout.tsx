@@ -12,7 +12,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Boothify — Event Booth Booking Platform",
+  title: "Bazaarin — Sewain, Tawarin, Larisin",
   description:
     "Platform digital modern untuk booking booth event, pameran & bazar. Hubungkan pelaku usaha dengan penyelenggara event secara efisien, interaktif, dan ramah lingkungan.",
   keywords: [
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     "digital event guide",
   ],
   openGraph: {
-    title: "Boothify — Event Booth Booking Platform",
+    title: "Bazaarin — Sewain, Tawarin, Larisin",
     description:
       "Platform digital modern untuk booking booth event, pameran & bazar.",
     type: "website",

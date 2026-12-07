@@ -60,7 +60,7 @@ function LoginContent() {
       <div className="auth-panel hidden lg:flex lg:w-1/2 relative overflow-hidden items-center">
         <div className="relative z-10 max-w-md px-12">
           <Link href="/" className="inline-flex items-center gap-2 mb-8">
-            <span className="wordmark text-3xl"><BrandMark size={32} /><span>Boothify</span></span>
+            <span className="wordmark text-3xl"><BrandMark size={32} /><span>Bazaarin</span></span>
           </Link>
           <h2 className="text-4xl font-semibold leading-tight mb-4">Selamat datang kembali</h2>
           <p className="auth-panel-text leading-relaxed">
@@ -91,7 +91,7 @@ function LoginContent() {
           {/* Mobile logo */}
           <div className="lg:hidden text-center mb-8">
             <Link href="/" className="inline-flex items-center gap-2">
-              <span className="wordmark text-2xl"><BrandMark size={24} /><span>Boothify</span></span>
+              <span className="wordmark text-2xl"><BrandMark size={24} /><span>Bazaarin</span></span>
             </Link>
           </div>
 

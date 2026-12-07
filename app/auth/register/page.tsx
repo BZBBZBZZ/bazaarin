@@ -161,9 +161,9 @@ function RegisterFormContent() {
         <aside className="auth-panel hidden lg:flex lg:w-1/2 relative overflow-hidden items-center">
           <div className="relative z-10 max-w-md px-12">
             <Link href="/" className="inline-flex items-center gap-2 mb-8">
-              <span className="wordmark text-3xl"><BrandMark size={32} /><span>Boothify</span></span>
+              <span className="wordmark text-3xl"><BrandMark size={32} /><span>Bazaarin</span></span>
             </Link>
-            <h2 className="text-4xl font-semibold leading-tight mb-4">Daftar di Boothify</h2>
+            <h2 className="text-4xl font-semibold leading-tight mb-4">Daftar di Bazaarin</h2>
             <p className="auth-panel-text leading-relaxed mb-10">
               Pendaftaran hanya 3 langkah. Setelah itu dasbor kamu akan memandu langkah pertamanya.
             </p>
@@ -185,7 +185,7 @@ function RegisterFormContent() {
           <div className="w-full max-w-md">
             <div className="lg:hidden text-center mb-6">
               <Link href="/" className="inline-flex items-center gap-2">
-                <span className="wordmark text-2xl"><BrandMark size={24} /><span>Boothify</span></span>
+                <span className="wordmark text-2xl"><BrandMark size={24} /><span>Bazaarin</span></span>
               </Link>
             </div>
 
@@ -251,7 +251,7 @@ function RegisterFormContent() {
                 <div className="animate-fade-in">
                   {BackButton}
                   <h1 className="page-header-title mb-2">Data akun</h1>
-                  <p className="page-header-desc mb-6">Dipakai untuk masuk ke Boothify sebagai {ROLE_INFO[role].title}.</p>
+                  <p className="page-header-desc mb-6">Dipakai untuk masuk ke Bazaarin sebagai {ROLE_INFO[role].title}.</p>
                   <div className="space-y-4">
                     <Field label="Nama lengkap" required id="reg-name">
                       {(id) => <input id={id} type="text" autoComplete="name" className="input-base" placeholder="Contoh: Budi Santoso" value={formData.name} onChange={(e) => set("name", e.target.value)} required />}

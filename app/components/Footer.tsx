@@ -42,9 +42,9 @@ export default function Footer() {
     <footer className="site-footer" id="main-footer">
       <div className="container site-footer-inner">
         <div className="site-footer-colophon">
-          <Link href="/" className="wordmark site-footer-wordmark" aria-label="Boothify, ke beranda">
+          <Link href="/" className="wordmark site-footer-wordmark" aria-label="Bazaarin, ke beranda">
             <BrandMark size={32} />
-            <span>Boothify</span>
+            <span>Bazaarin</span>
           </Link>
           <p className="site-footer-about">
             Platform digital modern untuk booking booth event, pameran &amp; bazar.
@@ -70,7 +70,7 @@ export default function Footer() {
         </div>
 
         <div className="site-footer-legal">
-          <p>© 2026 Boothify. Platform Digital Pemesanan Booth &amp; Manajemen Event.</p>
+          <p>© 2026 Bazaarin. Platform Digital Pemesanan Booth &amp; Manajemen Event.</p>
           <div className="site-footer-socials">
             {SOCIALS.map((social) => (
               <a

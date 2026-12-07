@@ -667,7 +667,7 @@ function EventDetailContent() {
 
               {/* In-app Message Form */}
               <div className="pt-4 border-t border-border">
-                <p className="text-sm font-semibold text-foreground mb-3">Atau kirim pesan lewat Boothify</p>
+                <p className="text-sm font-semibold text-foreground mb-3">Atau kirim pesan lewat Bazaarin</p>
                 {contactSent ? (
                   <Notice tone="ok" title="Pesan terkirim">
                     Organizer akan membalas lewat email atau WhatsApp yang kamu isi.

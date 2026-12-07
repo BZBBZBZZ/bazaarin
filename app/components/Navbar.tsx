@@ -43,10 +43,10 @@ export default function Navbar() {
           onClick={() => setMobileOpen(false)}
           className="wordmark site-nav-wordmark"
           id="navbar-logo"
-          aria-label="Boothify, ke beranda"
+          aria-label="Bazaarin, ke beranda"
         >
           <BrandMark size={22} />
-          <span>Boothify</span>
+          <span>Bazaarin</span>
         </Link>
 
         {/* Links, centre */}
