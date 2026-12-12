@@ -415,6 +415,10 @@ function EventDetailContent() {
                         <div className="w-4 h-4 rounded bg-foreground/10 border border-foreground/5 opacity-50" />
                         <span>Sudah terisi</span>
                       </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="booth-facing-arrow-legend" aria-hidden="true">↑</span>
+                        <span>Arah depan booth</span>
+                      </div>
                     </div>
 
                     {/* Organizer-authored floor plan */}
@@ -424,14 +428,12 @@ function EventDetailContent() {
                       {booths.map((b) => {
                         const isTaken = takenBooths.includes(b.label);
                         const isSelected = selectedBoothLabels.includes(b.label);
-                        const tenant = tenantsMap[b.label];
 
                         return (
                           <div
                             key={b.id || b.label}
                             onClick={() => !isTaken && toggleBooth(b.label)}
-                            // PERUBAHAN: Tambah `flex flex-col overflow-hidden` dan kurangi padding ke p-1.5/p-2
-                            className={`public-floor-plan-booth absolute p-1.5 sm:p-2 flex flex-col overflow-hidden border text-left transition-colors ${
+                            className={`public-floor-plan-booth absolute overflow-hidden border text-left transition-colors ${
                               isTaken
                                 ? "bg-foreground/[0.02] border-foreground/5 opacity-60 cursor-not-allowed"
                                 : isSelected
@@ -447,35 +449,15 @@ function EventDetailContent() {
                             }}
                             id={`booth-card-${b.label}`}
                           >
-                            <div className="public-floor-plan-booth-header w-full min-w-0 mb-0.5">
-                              <span className="public-floor-plan-booth-label block font-bold text-xs sm:text-sm text-foreground truncate">{b.label}</span>
-                              <span className="public-floor-plan-booth-zone-text">{getZoneDisplay(b.zone)}</span>
-                            </div>
-
-                            {/* PERUBAHAN: Penambahan truncate, w-full, dan leading-tight agar teks rapat dan tidak meluber */}
-                            <p className="public-floor-plan-booth-price text-[10px] sm:text-xs font-semibold text-primary-light mb-0.5 truncate w-full leading-tight">
-                              Rp {(b.price || 0).toLocaleString("id-ID")}
-                            </p>
-                            <p className="public-floor-plan-booth-size text-[8px] sm:text-[9px] text-muted-foreground truncate w-full leading-tight">
-                              Ukuran: {b.sizeCm || "-"}
-                            </p>
-
-                            {/* PERUBAHAN: mt-auto memastikan status selalu nempel di bawah kotak */}
+                            <span className="booth-facing-arrow" aria-hidden="true">↑</span>
+                            <div className={`public-floor-plan-booth-content flex flex-col ${((b.rotation || 0) % 90 !== 0) ? "public-floor-plan-booth-content-diagonal" : ""}`} style={{ transform: `rotate(-${b.rotation || 0}deg)` }}>
+                              <span className="public-floor-plan-booth-label block font-bold text-xs sm:text-sm text-foreground truncate w-full">{b.label}</span>
                             {isTaken ? (
-                              <div className="public-floor-plan-booth-status mt-auto pt-1 border-t border-foreground/5 w-full min-w-0">
-                                <span className="text-[8px] sm:text-[9px] text-muted-foreground block truncate w-full leading-tight">
-                                  Terisi: {tenant?.name || "Tenant"}
-                                </span>
-                              </div>
-                            ) : isSelected ? (
-                              <div className="public-floor-plan-booth-status mt-auto pt-1 border-t border-primary/30 flex items-center justify-between text-[9px] sm:text-[10px] font-bold text-foreground w-full min-w-0 leading-tight">
-                                <span>Dipilih</span>
-                              </div>
+                              <span className="public-floor-plan-booth-status text-[8px] sm:text-[9px] text-muted-foreground truncate w-full">Terisi</span>
                             ) : (
-                              <div className="public-floor-plan-booth-status mt-auto pt-1 border-t border-foreground/5 text-[8px] sm:text-[9px] text-muted-foreground truncate w-full leading-tight">
-                                Pilih booth
-                              </div>
+                              <span className={`public-floor-plan-booth-status text-[8px] sm:text-[9px] truncate w-full ${isSelected ? "font-bold text-primary-light" : "text-muted-foreground"}`}>Tersedia</span>
                             )}
+                            </div>
                           </div>
                         );
                       })}
@@ -522,6 +504,15 @@ function EventDetailContent() {
                             <FacilityList included={event.facilitiesIncluded} excluded={event.facilitiesExcluded} compact />
                           </div>
                         </details>
+                        <div className="space-y-2 border-y border-foreground/10 py-3">
+                          <h4 className="text-xs font-semibold">Ukuran booth</h4>
+                          {selectedBoothsData.map((b) => (
+                            <div key={b.label} className="flex items-center justify-between gap-3 text-xs">
+                              <span className="font-medium">Booth {b.label}</span>
+                              <span className="text-right font-semibold text-foreground">{b.sizeCm || "-"}</span>
+                            </div>
+                          ))}
+                        </div>
                         <hr className="border-border" />
                         <div className="flex items-center justify-between font-bold">
                           <span className="text-sm text-muted-foreground">Total biaya sewa</span>

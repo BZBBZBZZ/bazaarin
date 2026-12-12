@@ -541,8 +541,7 @@ function EventGuideContent() {
                         setEmptyBoothSelected(b);
                       }
                     }}
-                    // PERUBAHAN: Tambah `flex flex-col overflow-hidden p-1.5` (padding sedikit dikurangi agar text punya lebih banyak ruang)
-                    className={`public-floor-plan-booth absolute p-1.5 sm:p-2 flex flex-col overflow-hidden rounded-xl border text-left transition-colors ${matchesFilter ? "opacity-100 scale-100" : "opacity-40"
+                    className={`public-floor-plan-booth absolute overflow-hidden rounded-xl border text-left transition-colors ${matchesFilter ? "opacity-100 scale-100" : "opacity-40"
                       } ${isOccupied
                         ? tenant.type === "fnb"
                           ? "bg-amber-500/10 border-amber-500/30 hover:border-amber-500 hover:scale-[1.02]"
@@ -558,32 +557,17 @@ function EventGuideContent() {
                     }}
                     id={`guide-booth-${b.label}`}
                   >
-                    <div className="public-floor-plan-booth-header w-full min-w-0 mb-0.5">
-                      <span className="public-floor-plan-booth-label block font-bold text-xs sm:text-sm text-foreground truncate">
+                    <span className="booth-facing-arrow" aria-hidden="true">↑</span>
+                    <div className={`public-floor-plan-booth-content flex flex-col ${((b.rotation || 0) % 90 !== 0) ? "public-floor-plan-booth-content-diagonal" : ""}`} style={{ transform: `rotate(-${b.rotation || 0}deg)` }}>
+                      <span className="public-floor-plan-booth-label block font-bold text-xs sm:text-sm text-foreground truncate w-full">
                         {b.label}
                       </span>
-                      <span className="public-floor-plan-booth-zone-text">{getZoneDisplay(b.zone)}</span>
-                    </div>
-
-                    {/* PERUBAHAN: Teks dipendekkan & ditambah truncate w-full */}
-                    <p className="public-floor-plan-booth-size text-[9px] sm:text-[10px] text-muted-foreground truncate w-full">
-                      Ukuran: {b.sizeCm || "-"}
-                    </p>
-
-                    {/* PERUBAHAN: mt-auto menekan status ke bawah kotak, w-full dan truncate menjaga text */}
                     {isOccupied ? (
-                      <div className="public-floor-plan-booth-status mt-auto w-full pt-1 min-w-0">
-                        <p className="text-[10px] sm:text-xs font-semibold text-foreground truncate w-full">{tenant.name}</p>
-                        <p className="text-[8px] sm:text-[10px] text-muted-foreground truncate w-full">
-                          {tenant.type === "fnb" ? "Menu" : "Info"}
-                        </p>
-                      </div>
+                      <span className="public-floor-plan-booth-status text-[8px] sm:text-[10px] text-muted-foreground truncate w-full">Terisi</span>
                     ) : (
-                      <div className="public-floor-plan-booth-status mt-auto w-full pt-1 min-w-0">
-                        <p className="text-[10px] sm:text-xs text-muted-foreground truncate w-full">Kosong</p>
-                        <p className="text-[8px] sm:text-[10px] text-primary-light truncate w-full">Tersedia</p>
-                      </div>
+                      <span className="public-floor-plan-booth-status text-[8px] sm:text-[10px] text-primary-light truncate w-full">Tersedia</span>
                     )}
+                    </div>
                   </button>
                 );
               })}
@@ -603,6 +587,10 @@ function EventGuideContent() {
             <div className="flex items-center gap-1.5">
               <div className="w-3 h-3 rounded bg-foreground/5 border border-foreground/10" />
               <span>Booth Kosong</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="booth-facing-arrow-legend" aria-hidden="true">↑</span>
+              <span>Arah depan booth</span>
             </div>
           </div>
         </div>

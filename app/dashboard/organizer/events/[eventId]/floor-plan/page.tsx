@@ -664,7 +664,7 @@ function FloorPlanContent() {
         <div className="lg:col-span-3">
           <div className="card-base p-4">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <p className="text-xs text-muted-foreground">Seret booth untuk memindahkan • Klik booth untuk mengubah detailnya</p>
+              <p className="text-xs text-muted-foreground">Seret booth untuk memindahkan • Klik booth untuk mengubah detailnya • Panah menunjukkan sisi depan</p>
               <div className="flex items-center gap-2">
                 <button onClick={() => saveFloorPlan(false)} className="btn btn-secondary btn-sm" id="save-floor-plan" disabled={saving}>
                   {saving && !publishing ? "Menyimpan..." : saved ? "Tersimpan" : isDraft ? "Simpan Draft" : "Simpan Perubahan"}
@@ -743,9 +743,10 @@ function FloorPlanContent() {
                   onPointerDown={(e) => handlePointerDown(e, booth)}
                   onClick={() => setSelectedBooth(booth)}
                 >
-                  <div className="text-center">
-                    <div className="font-bold text-xs">{booth.label}</div>
-                    <div className="text-[9px] opacity-70">{zones.find((z) => z.value === booth.zone)?.label}</div>
+                  <span className="booth-facing-arrow" aria-hidden="true">↑</span>
+                  <div className="floor-plan-booth-content" style={{ transform: `rotate(-${booth.rotation || 0}deg)` }}>
+                    <div className="font-bold text-xs truncate w-full">{booth.label}</div>
+                    <div className="text-[9px] opacity-70 truncate w-full">{zones.find((z) => z.value === booth.zone)?.label}</div>
                   </div>
                 </div>
                   ))}
